@@ -35,3 +35,43 @@ jobs:
       - name: Server log (only if something failed)
         if: failure()
         run: docker compose logs db
+
+  # Mutation check: load the same database with every DENY line removed and
+  # run the same tests. This must fail exactly the 8 checks of the "deny"
+  # group and nothing else, which shows DENY is what protects the tables.
+  without-deny:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the SQL files without their DENY lines
+        run: |
+          mkdir -p build/sql-without-deny
+          for f in sql/*.sql; do sed '/^DENY /d' "$f" > "build/sql-without-deny/$(basename "$f")"; done
+          echo "DENY lines left: $(cat build/sql-without-deny/*.sql | grep -c '^DENY ' || true)"
+
+      - name: Start MariaDB 13.1 with that copy
+        run: |
+          cp .env.example .env
+          echo "SQL_DIR=./build/sql-without-deny" >> .env
+          docker compose up -d --wait
+
+      - name: Run the tests and expect exactly the 8 deny checks to fail
+        run: |
+          set +e
+          docker compose exec -T db bash /tests/security_tests.sh > results-without-deny.txt
+          code=$?
+          set -e
+          cat results-without-deny.txt
+          fails=$(grep -c '^FAIL' results-without-deny.txt)
+          other=$(grep '^FAIL' results-without-deny.txt | grep -vc '^FAIL  deny ' || true)
+          echo "exit code $code, $fails failed, $other outside the deny group"
+          test "$code" -ne 0 && test "$fails" -eq 8 && test "$other" -eq 0
+
+      - name: Keep the output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-without-deny
+          path: results-without-deny.txt
