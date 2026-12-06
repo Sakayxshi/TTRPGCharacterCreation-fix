@@ -1,9 +1,8 @@
 Security tests on MariaDB 13.1 with every DENY line removed from the SQL files
-(the 'without-deny' job of https://github.com/Sakayxshi/TTRPGCharacterCreation/actions/runs/47676414837).
+(the 'without-deny' job of https://github.com/Sakayxshi/TTRPGCharacterCreation/actions/runs/47677694814).
 Expected: exactly the 8 checks of the deny group fail, and nothing else.
 
 MariaDB 13.1.2-MariaDB-ubu2604
-
 PASS  login          player_ciri logs in with the right password
 PASS  login          a wrong password is refused
 PASS  login          forge_owner is locked and can't log in
@@ -13,13 +12,13 @@ PASS  login          the users table has no password column
 PASS  role           without SET ROLE a user can read nothing
 PASS  role           with SET ROLE forge_user the views open
 FAIL  deny           SELECT on table users is refused
-      got: expected an error matching 'denied', 1	gm_vesemir	2026-12-06 17:00:34
+      got: expected an error matching 'denied', 1	gm_vesemir	2026-12-06 17:12:50
 FAIL  deny           SELECT on table game_sessions is refused
-      got: expected an error matching 'denied', 1	KMR7Q2	witcher	Winter at Kaer Morhen	1	2026-12-06 17:00:34
+      got: expected an error matching 'denied', 1	KMR7Q2	witcher	Winter at Kaer Morhen	1	2026-12-06 17:12:50
 FAIL  deny           SELECT on table session_players is refused
-      got: expected an error matching 'denied', 2	1	2026-12-06 17:00:34
+      got: expected an error matching 'denied', 2	1	2026-12-06 17:12:50
 FAIL  deny           SELECT on table characters is refused
-      got: expected an error matching 'denied', 1	2	1	Zireael	21	female	Trained in a witcher keep, though no mutations. Hunted across the Continent.	0	2026-12-06 17:00:34
+      got: expected an error matching 'denied', 1	2	1	Zireael	21	female	Trained in a witcher keep, though no mutations. Hunted across the Continent.	0	2026-12-06 17:12:50
 FAIL  deny           SELECT on table witcher_characters is refused
       got: expected an error matching 'denied', 1	human	man_at_arms	Cintra	Equal	0	Noble family, lost in war.	6	8	8	6	7	5	4	7	6	250	21	60
 FAIL  deny           SELECT on table vtm_characters is refused
@@ -65,6 +64,7 @@ PASS  cyberpunk      the owner sees the real name
 PASS  schema         CHECK refuses a bad username even for root
 PASS  schema         CHECK refuses a Witcher stat above 13
 PASS  tls            a user's connection is encrypted (TLS)
+PASS  tls            the server's certificate is signed by our own CA
 PASS  tls            an unencrypted login is refused (REQUIRE SSL)
 PASS  tls            accounts made by sign-up require TLS too
 PASS  lockout        the server blocks after 5 wrong passwords
@@ -77,8 +77,7 @@ PASS  auth-methods   mysql_native_password: same password, same stored hash (no 
 PASS  auth-methods   mysql_native_password: the hash is just SHA1(SHA1(password))
 PASS  auth-methods   ed25519: same password, same stored key (no salt)
 PASS  auth-methods   parsec: same password, different stored value (salted)
-
-57 passed, 8 failed
+58 passed, 8 failed
   - deny: SELECT on table users is refused
   - deny: SELECT on table game_sessions is refused
   - deny: SELECT on table session_players is refused

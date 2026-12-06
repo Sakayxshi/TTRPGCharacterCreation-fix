@@ -1,0 +1,36 @@
+Backend (website API) test output, from the GitHub Actions run:
+https://github.com/Sakayxshi/TTRPGCharacterCreation/actions/runs/47677694814
+
+Backend at http://127.0.0.1:8080
+PASS  not logged in: /api/me is null
+PASS  not logged in: reading games is refused
+PASS  wrong password is refused
+PASS  Ciri logs in
+PASS  the session cookie is HttpOnly and SameSite=Strict
+PASS  Ciri sees her 3 games
+PASS  Ciri gets her own full sheet
+PASS  Ciri gets no full sheet for Lambert
+PASS  Ciri gets Lambert's public card
+PASS  Lambert can't read Ciri's private backstory
+PASS  the GM gets every full sheet
+PASS  Zoltan sees no games
+PASS  Zoltan sees no characters in a game he isn't in
+PASS  a procedure's rule comes back as its message
+PASS  the GM can't join his own game
+PASS  changing someone else's character is refused
+PASS  a write from another website is refused
+PASS  a write that isn't JSON is refused
+PASS  sign-up creates a MariaDB account and logs in
+PASS  the new user sees itself
+PASS  a bad username is refused by register_user
+PASS  a taken username is refused
+PASS  logging out ends the session
+PASS  the website doesn't serve sql/03_accounts.sql
+PASS  the website doesn't serve .env
+PASS  the website doesn't serve docker-compose.yml
+PASS  the website doesn't serve backend/app.py
+PASS  the website doesn't serve tests/security_tests.sh
+PASS  the website doesn't serve README.md
+PASS  the pages are served
+PASS  pages carry a Content-Security-Policy
+31 passed, 0 failed
