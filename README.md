@@ -11,6 +11,19 @@ The point of the project is **who may see and change what**. Players see their o
 - **Project page and playable demo:** https://sakayxshi.github.io/ttrpg.github.io/ (the demo runs in the browser without a database)
 - **Author:** Omar Aslan, Databases (CO-560), Constructor University
 
+### What it looks like
+
+Each game has its own look, modelled on its paper character sheet.
+
+| | |
+|---|---|
+| ![The Witcher character sheet: statistics, derived values grouped by health, movement, unarmed and magic, and skills with level and base](docs/screenshots/witcher-sheet.webp) | ![Vampire: The Masquerade character sheet with dot ratings for attributes, skills and disciplines](docs/screenshots/vampire-sheet.webp) |
+| The Witcher: character sheet | Vampire: The Masquerade: character sheet |
+| ![The Witcher creator, step 1: choosing a race, with each race's perks](docs/screenshots/witcher-creator.webp) | ![Vampire creator: placing attribute dots, with counters showing how many are placed at each level](docs/screenshots/vampire-creator.webp) |
+| The Witcher: step-by-step creator | Vampire: attribute step |
+
+![Cyberpunk 2020 creator, step 5: style and origins, each choice with a 1d10 roll button](docs/screenshots/cyberpunk-creator.webp)
+
 ---
 
 ## Run it
@@ -104,7 +117,7 @@ In Cyberpunk a player can also hide their real name or their handle from the oth
 - **audit:** the plugin is active, a failed login is logged, and a refused query is logged with its error code
 - **auth-methods:** how `mysql_native_password`, `ed25519` and `parsec` store the same password (see below)
 
-**Proof that `DENY` does the work:** running the first 52 checks against a server without the `DENY` lines (MariaDB 10.11, which has no `DENY`) gives 44 passed and 8 failed, and the 8 failures are exactly the `deny` group. Nothing else stands between a user and the tables.
+**Proof that `DENY` does the work:** a second job in the same GitHub workflow loads the database on MariaDB 13.1 with every `DENY` line removed and runs the same tests. It passes only if exactly the 8 checks of the `deny` group fail and nothing else. Result: 57 passed, 8 failed, all 8 in the `deny` group, saved in [`tests/results-without-deny-mariadb-13.1.txt`](tests/results-without-deny-mariadb-13.1.txt). Without `DENY`, a player can read every table: the output shows Ciri reading other users' names and another player's private backstory. `INSERT` and `UPDATE` stay refused either way, because the role was never granted them. So `DENY` is the only thing between a player and the private tables.
 
 ## How the login methods store a password
 
@@ -143,6 +156,9 @@ So ED25519 fixes the worst problem of the old method (a stolen hash logs you in)
 | `sql/04_views.sql` | The 12 views users read through |
 | `sql/05_procedures.sql` | The procedures users write through |
 | `tests/security_tests.sh` | The 65 checks |
+| `tests/results-mariadb-13.1.txt` | Output of the checks on MariaDB 13.1.2 |
+| `tests/results-without-deny-mariadb-13.1.txt` | The same checks with every `DENY` removed: exactly 8 failures |
+| `docs/screenshots/` | The screenshots above |
 | `docker/mariadb.cnf` | Server settings: login lockout and audit log |
 | `docker-compose.yml`, `setup.bat` | Two ways to load it |
 
