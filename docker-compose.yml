@@ -1,13 +1,24 @@
-# One command brings up MariaDB 13.1 with the whole database loaded:
+# One command brings up the whole project:
 #   docker compose up -d --wait
-# Then run the security tests:
+#   -> website on http://localhost:8080, MariaDB 13.1 on 127.0.0.1:3307
+# Run the security tests:
 #   docker compose exec db bash /tests/security_tests.sh
-# Start again from scratch (deletes all data):
+# Start again from scratch (deletes all data and certificates):
 #   docker compose down -v
 
 services:
+  # Makes our own CA and the database's certificate once, into the "certs" volume
+  certs:
+    build: ./backend
+    command: ["python", "make_certs.py", "/certs"]
+    volumes:
+      - certs:/certs
+
   db:
     image: ${MARIADB_IMAGE:-quay.io/mariadb-foundation/mariadb-devel:13.1}
+    depends_on:
+      certs:
+        condition: service_completed_successfully
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Copy .env.example to .env first}
     ports:
@@ -17,10 +28,38 @@ services:
       # Every .sql file here runs once, in name order, when the container is first created
       - ${SQL_DIR:-./sql}:/docker-entrypoint-initdb.d:ro
       - ./tests:/tests:ro
-      # Server settings: failed-login lockout and the audit log
+      # Server settings: login lockout, audit log, and TLS with our own CA
       - ./docker/mariadb.cnf:/etc/mysql/conf.d/ttrpg.cnf:ro
+      - ./docker/tls.cnf:/etc/mysql/conf.d/ttrpg-tls.cnf:ro
+      - certs:/certs:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
       retries: 40
+
+  # The website and its API. Every request runs on a MariaDB connection
+  # opened as the logged-in user.
+  web:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_SSL_CA: /certs/ca.pem
+      SITE_DIR: /site
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    volumes:
+      - .:/site:ro
+      - certs:/certs:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/me')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  certs:

@@ -1,0 +1,6 @@
+# TLS with our own CA (made by backend/make_certs.py in the "certs" service).
+# Without these lines MariaDB 11.4+ would make its own self-signed certificate.
+[mariadb]
+ssl_ca   = /certs/ca.pem
+ssl_cert = /certs/server-cert.pem
+ssl_key  = /certs/server-key.pem

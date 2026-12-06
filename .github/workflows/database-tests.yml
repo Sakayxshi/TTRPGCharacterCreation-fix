@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start MariaDB 13.1 and load sql/01 to sql/05
+      - name: Start MariaDB 13.1 (loads sql/01 to sql/05) and the website
         run: |
           cp .env.example .env
           docker compose up -d --wait
@@ -25,16 +25,23 @@ jobs:
           set -o pipefail
           docker compose exec -T db bash /tests/security_tests.sh | tee test-results.txt
 
+      - name: Run the backend tests (the website's API, as a browser would)
+        run: |
+          set -o pipefail
+          bash tests/backend_tests.sh | tee backend-results.txt
+
       - name: Keep the test output
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: test-results.txt
+          path: |
+            test-results.txt
+            backend-results.txt
 
-      - name: Server log (only if something failed)
+      - name: Logs (only if something failed)
         if: failure()
-        run: docker compose logs db
+        run: docker compose logs
 
   # Mutation check: load the same database with every DENY line removed and
   # run the same tests. This must fail exactly the 8 checks of the "deny"

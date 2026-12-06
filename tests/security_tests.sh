@@ -17,6 +17,10 @@ ROOT_PW="${MARIADB_ROOT_PASSWORD:-}"
 HOST="${TEST_HOST:-127.0.0.1}"
 PORT="${TEST_PORT:-3306}"
 AUDIT_LOG="${AUDIT_LOG:-/var/lib/mysql/server_audit.log}"
+# With our own CA (docker compose), check the server's certificate against it
+CA_FILE="${CA_FILE:-/certs/ca.pem}"
+TLS_OPTS=()
+[ -r "$CA_FILE" ] && TLS_OPTS=(--ssl-ca="$CA_FILE" --ssl-verify-server-cert)
 DB="ttrpg_forge"
 RUN_ID="$RANDOM$RANDOM"
 PASS=0
@@ -36,7 +40,7 @@ as_root() {
 
 # login USER PASSWORD SQL  - one TCP connection (TLS is negotiated automatically)
 login() {
-  mariadb -h "$HOST" -P "$PORT" -u "$1" -p"$2" --batch --skip-column-names -e "$3" 2>&1
+  mariadb -h "$HOST" -P "$PORT" "${TLS_OPTS[@]}" -u "$1" -p"$2" --batch --skip-column-names -e "$3" 2>&1
 }
 
 # as_user USER PASSWORD SQL  - logs in, switches on the forge_user role, runs SQL
@@ -214,6 +218,10 @@ expect_error   $S "CHECK refuses a Witcher stat above 13" "constraint" \
 S="tls"
 expect_value   $S "a user's connection is encrypted (TLS)" "1" \
   "$(as_user_norole "${CIRI[@]}" "SELECT VARIABLE_VALUE LIKE 'TLS%' FROM information_schema.SESSION_STATUS WHERE VARIABLE_NAME = 'Ssl_version'")"
+if [ ${#TLS_OPTS[@]} -gt 0 ]; then
+  expect_value $S "the server's certificate is signed by our own CA" "TLS" \
+    "$(as_user_norole "${CIRI[@]}" "SELECT LEFT(VARIABLE_VALUE, 3) FROM information_schema.SESSION_STATUS WHERE VARIABLE_NAME = 'Ssl_version'")"
+fi
 expect_error   $S "an unencrypted login is refused (REQUIRE SSL)" "access denied" \
   "$(mariadb -h "$HOST" -P "$PORT" --skip-ssl -u "${CIRI[0]}" -p"${CIRI[1]}" --batch -e 'SELECT 1' 2>&1)"
 expect_value   $S "accounts made by sign-up require TLS too" "1" \
